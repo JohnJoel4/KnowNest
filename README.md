@@ -11,6 +11,8 @@ KnowNest is a multi-tenant retrieval-augmented generation (RAG) platform. A busi
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)
 
+**Live:** https://knownest-app.vercel.app · **Case study:** https://www.johnmota.com/knownest
+
 ---
 
 ## Table of contents
