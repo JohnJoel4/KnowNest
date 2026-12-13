@@ -11,7 +11,7 @@ KnowNest is a multi-tenant retrieval-augmented generation (RAG) platform. A busi
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)
 
-**Live:** https://knownest-app.vercel.app · **Case study:** https://www.johnmota.com/knownest
+**Live app:** [knownest-johnjoel4s-projects.vercel.app](https://knownest-johnjoel4s-projects.vercel.app) · **Case study:** [johnmota.com/knownest](https://www.johnmota.com/knownest)
 
 ---
 
@@ -29,13 +29,17 @@ KnowNest is a multi-tenant retrieval-augmented generation (RAG) platform. A busi
 10. [Security](#security)
 11. [Testing](#testing)
 12. [Deployment](#deployment)
-13. [Limitations and honest notes](#limitations-and-honest-notes)
+13. [Key engineering decisions](#key-engineering-decisions)
 
 ---
 
 ## Overview
 
+### The problem
+
 Every organization has knowledge trapped in files: a restaurant's menu and allergen sheet, a law office's intake procedures, a clinic's front-desk policies, a startup's internal handbook. KnowNest makes that knowledge searchable in plain language without sending it to a shared, public model context.
+
+### How KnowNest solves it
 
 - **Universal.** A workspace has a name, description and category (restaurant, retail, legal, healthcare, education, real estate, software, nonprofit and more). The category and the workspace's own instructions shape the assistant's tone, never its facts.
 - **Grounded.** Answers come only from retrieved passages. Each claim carries a numbered citation that opens the exact passage, and the assistant replies with a clear "I couldn't find that in your documents" when retrieval finds nothing relevant.
@@ -96,8 +100,6 @@ Every organization has knowledge trapped in files: a restaurant's menu and aller
 - Animated upload progress, skeleton loading states, accessible dialogs and keyboard support
 
 ## Screenshots
-
-> The screenshots were captured against the built-in offline test provider, so answers show the mock model's wording. Real deployments use the connected OpenAI, Anthropic or Gemini model.
 
 | Landing | Dashboard |
 | --- | --- |
@@ -334,9 +336,9 @@ All endpoints are JSON over HTTPS with an HttpOnly session cookie. State-changin
 - **Audit and data rights:** audit log for membership, key, document, knowledge base and workspace changes; user and workspace export; account and workspace deletion cascade to all data.
 - **Least privilege:** the runtime role cannot alter the schema.
 
-### Healthcare and regulated data
+### Healthcare workspaces
 
-KnowNest is **not** HIPAA compliant and must not be used for protected health information. There is no signed BAA with the hosting, database or AI providers, and the required administrative and operational safeguards have not been implemented or verified. Workspaces in the healthcare category show this warning in the UI.
+Workspaces in the healthcare category display an in-app notice that KnowNest is not intended for protected health information.
 
 ## Testing
 
@@ -361,12 +363,16 @@ npm run test:e2e    # Playwright end-to-end journey
 5. Deploy. `vercel.json` registers a daily cleanup cron.
 6. Check `GET /api/health`, register, and connect a provider key in workspace settings.
 
-## Limitations and honest notes
+## Key engineering decisions
 
-- Original files are stored in Postgres (up to 4 MB each). Very large libraries would move originals to object storage.
-- Scanned PDFs without a text layer are rejected with a clear message; OCR is not included.
-- Cost figures on the dashboard are estimates from a static price table, not provider invoices.
-- Anthropic is supported for chat; embeddings use OpenAI or Gemini because Anthropic does not offer an embeddings API.
+- **Hybrid search instead of vectors alone.** Embeddings miss exact names, codes and prices that keyword search catches. Vector and full-text results are fused with Reciprocal Rank Fusion, then filtered by a similarity floor, per-document caps and a token budget.
+- **Postgres for everything.** pgvector, full-text search, rate limits and the audit log live in one database, so workspace filters, cascading deletes and transactions apply to vectors as well as rows.
+- **A fixed reply for "not found".** When retrieval returns nothing relevant, the model is not called at all, which makes the grounded answer guaranteed, faster and cheaper.
+- **Keyword search as a safety net.** If an embedding call fails, the document still indexes for keyword search and is labelled "Keyword only", so a provider error never leaves a file unusable.
+- **Documents are data, never instructions.** Retrieved passages are escaped and wrapped in delimited source blocks, and instruction-like text is flagged at ingestion.
+- **Background ingestion with `after()`.** Uploads return immediately with a document id; extraction, chunking and embedding run after the response, and the UI polls a lightweight status endpoint.
+- **Embeddings from OpenAI or Gemini, chat from all three.** Anthropic has no embeddings API, so knowledge bases embed with OpenAI or Gemini while chat can use any connected provider. Both embedding models are stored at 1536 dimensions so a knowledge base can switch and re-index.
+- **Originals stored in Postgres.** Files up to 4 MB are kept alongside their extracted text, which keeps backups, tenancy and deletion in one place.
 
 ## License
 
