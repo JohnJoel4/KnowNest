@@ -8,7 +8,7 @@ import { recordSecurityEvent } from "../ratelimit";
 
 const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
-const USER_COLS = sql`id, email, display_name, role, status, created_at, theme`;
+const userCols = () => sql`id, email, display_name, role, status, created_at, theme`;
 
 export async function registerUser(input: { email: string; password: string; displayName: string }, ipHash: string): Promise<AuthUser> {
   const email = input.email.trim().toLowerCase();
@@ -18,7 +18,7 @@ export async function registerUser(input: { email: string; password: string; dis
     insert into kn.users (email, password_hash, display_name, role)
     values (${email}, ${passwordHash}, ${input.displayName}, ${role})
     on conflict (email) do nothing
-    returning ${USER_COLS}
+    returning ${userCols()}
   `;
   if (!row) {
     await recordSecurityEvent("register_duplicate", null, ipHash);
@@ -30,7 +30,7 @@ export async function registerUser(input: { email: string; password: string; dis
 
 export async function authenticate(emailRaw: string, password: string, ipHash: string): Promise<AuthUser> {
   const email = emailRaw.trim().toLowerCase();
-  const [row] = await sql`select ${USER_COLS}, password_hash, failed_logins, locked_until from kn.users where email = ${email}`;
+  const [row] = await sql`select ${userCols()}, password_hash, failed_logins, locked_until from kn.users where email = ${email}`;
   const generic = new ApiError(401, "invalid_credentials", "Incorrect email or password.");
   if (!row) {
     await burnPasswordCheck(password);
@@ -61,7 +61,7 @@ export async function updateProfile(userId: string, patch: { displayName?: strin
   const [row] = await sql`
     update kn.users set display_name = coalesce(${patch.displayName ?? null}, display_name),
       theme = coalesce(${patch.theme ?? null}, theme), updated_at = now()
-    where id = ${userId} returning ${USER_COLS}
+    where id = ${userId} returning ${userCols()}
   `;
   return toAuthUser(row as never);
 }

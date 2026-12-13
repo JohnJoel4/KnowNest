@@ -60,7 +60,7 @@ export function toDocument(r: DocRow): DocumentDto {
   };
 }
 
-const DOC_COLUMNS = sql`
+const docColumns = () => sql`
   d.id, d.kb_id, d.collection_id, d.title, d.source_type, d.file_name, d.file_type, d.size_bytes, d.status, d.stage,
   d.progress, d.error, d.warnings, d.metadata, d.char_count, d.chunk_count, d.embedded, d.version, d.created_at,
   d.updated_at, d.processed_at, u.display_name as creator_name
@@ -70,7 +70,7 @@ const DOC_COLUMNS = sql`
 export async function docInWorkspace(workspaceId: string, documentId: string): Promise<DocumentDto> {
   if (!/^[0-9a-f-]{36}$/i.test(documentId)) throw errors.notFound("Document not found.");
   const [row] = await sql`
-    select ${DOC_COLUMNS} from kn.documents d left join kn.users u on u.id = d.created_by
+    select ${docColumns()} from kn.documents d left join kn.users u on u.id = d.created_by
     where d.id = ${documentId} and d.workspace_id = ${workspaceId}
   `;
   if (!row) throw errors.notFound("Document not found.");
@@ -249,7 +249,7 @@ export async function listDocuments(userId: string, workspaceId: string, query: 
   await requireMember(userId, workspaceId);
   const q = query.q?.trim().slice(0, 200) || null;
   const rows = await sql`
-    select ${DOC_COLUMNS} from kn.documents d left join kn.users u on u.id = d.created_by
+    select ${docColumns()} from kn.documents d left join kn.users u on u.id = d.created_by
     where d.workspace_id = ${workspaceId}
       ${query.kbId ? sql`and d.kb_id = ${query.kbId}` : sql``}
       ${query.collectionId === "none" ? sql`and d.collection_id is null` : query.collectionId ? sql`and d.collection_id = ${query.collectionId}` : sql``}
@@ -316,7 +316,7 @@ export async function documentStatuses(userId: string, workspaceId: string, ids:
   await requireMember(userId, workspaceId);
   if (!ids.length) return [];
   const rows = await sql`
-    select ${DOC_COLUMNS} from kn.documents d left join kn.users u on u.id = d.created_by
+    select ${docColumns()} from kn.documents d left join kn.users u on u.id = d.created_by
     where d.workspace_id = ${workspaceId} and d.id = any(${ids}::uuid[])
   `;
   return rows.map(toDocument);
