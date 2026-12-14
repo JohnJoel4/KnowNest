@@ -1,6 +1,5 @@
 # KnowNest
 
-[**View Experiment Gist**](https://gist.github.com/JohnJoel4/475d2b6e5aa78ee1c3ceb92f50bab81b)
 
 **Turn any organization's documents into a private, cited AI assistant.**
 
