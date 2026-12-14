@@ -1,5 +1,7 @@
 # KnowNest
 
+[**View Experiment Gist**](https://gist.github.com/JohnJoel4/475d2b6e5aa78ee1c3ceb92f50bab81b)
+
 **Turn any organization's documents into a private, cited AI assistant.**
 
 KnowNest is a multi-tenant retrieval-augmented generation (RAG) platform. A business creates a workspace, uploads its documents (PDF, Word, Excel, CSV, Markdown, text, HTML, JSON) or types knowledge in directly, and then chats with an AI that answers only from that material, cites every source, and says plainly when the answer is not in the documents.
